@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MedicalHistoryService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">hospital-management-system</a> &gt; <a href="index.source.html" class="el_package">com.hospital.service</a> &gt; <span class="el_source">MedicalHistoryService.java</span></div><h1>MedicalHistoryService.java</h1><pre class="source lang-java linenums">package com.hospital.service;
+
+import com.hospital.dto.MedicalHistoryRequest;
+import com.hospital.dto.MedicalHistoryResponse;
+import com.hospital.entity.MedicalHistory;
+import com.hospital.entity.User;
+import com.hospital.repository.MedicalHistoryRepository;
+import com.hospital.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+<span class="fc" id="L17">@RequiredArgsConstructor</span>
+public class MedicalHistoryService {
+
+    private final MedicalHistoryRepository historyRepo;
+    private final UserRepository userRepo;
+
+    // 🔹 Add new medical history
+    public MedicalHistoryResponse addHistory(MedicalHistoryRequest request) {
+<span class="nc" id="L25">        User patient = userRepo.findByUsername(request.getPatientUsername())</span>
+<span class="nc" id="L26">                .orElseThrow(() -&gt; new RuntimeException(&quot;Patient not found: &quot; + request.getPatientUsername()));</span>
+
+<span class="nc" id="L28">        MedicalHistory history = MedicalHistory.builder()</span>
+<span class="nc" id="L29">                .illness(request.getIllness())</span>
+<span class="nc" id="L30">                .allergies(request.getAllergies())</span>
+<span class="nc" id="L31">                .medications(request.getMedications())</span>
+<span class="nc" id="L32">                .notes(request.getNotes())</span>
+<span class="nc" id="L33">                .user(patient)</span>
+<span class="nc" id="L34">                .build();</span>
+
+<span class="nc" id="L36">        return toResponse(historyRepo.save(history));</span>
+    }
+
+    // 🔹 Get history for one patient
+    public List&lt;MedicalHistoryResponse&gt; getPatientHistory(String username) {
+<span class="nc" id="L41">        User patient = userRepo.findByUsername(username)</span>
+<span class="nc" id="L42">                .orElseThrow(() -&gt; new RuntimeException(&quot;User not found: &quot; + username));</span>
+
+<span class="nc" id="L44">        return historyRepo.findByUser(patient)</span>
+<span class="nc" id="L45">                .stream()</span>
+<span class="nc" id="L46">                .map(this::toResponse)</span>
+<span class="nc" id="L47">                .collect(Collectors.toList());</span>
+    }
+
+    // 🔹 Get all history (Admin/Doctor/Nurse)
+    public List&lt;MedicalHistoryResponse&gt; getAllHistory() {
+<span class="nc" id="L52">        return historyRepo.findAll()</span>
+<span class="nc" id="L53">                .stream()</span>
+<span class="nc" id="L54">                .map(this::toResponse)</span>
+<span class="nc" id="L55">                .collect(Collectors.toList());</span>
+    }
+
+    // 🔹 Delete history by ID
+    public void deleteHistory(Long id) {
+<span class="nc" id="L60">        historyRepo.deleteById(id);</span>
+<span class="nc" id="L61">    }</span>
+
+    // 🔹 Search by patient username
+    public List&lt;MedicalHistoryResponse&gt; searchByUsername(String username) {
+<span class="nc" id="L65">        return historyRepo.findByUserUsernameContainingIgnoreCase(username)</span>
+<span class="nc" id="L66">                .stream()</span>
+<span class="nc" id="L67">                .map(this::toResponse)</span>
+<span class="nc" id="L68">                .collect(Collectors.toList());</span>
+    }
+
+    // 🔹 Search by illness
+    public List&lt;MedicalHistoryResponse&gt; searchByIllness(String illness) {
+<span class="nc" id="L73">        return historyRepo.findByIllnessContainingIgnoreCase(illness)</span>
+<span class="nc" id="L74">                .stream()</span>
+<span class="nc" id="L75">                .map(this::toResponse)</span>
+<span class="nc" id="L76">                .collect(Collectors.toList());</span>
+    }
+
+    // 🔹 Search by date
+    public List&lt;MedicalHistoryResponse&gt; searchByDate(LocalDateTime start, LocalDateTime end) {
+<span class="nc" id="L81">        return historyRepo.findByCreatedAtBetween(start, end)</span>
+<span class="nc" id="L82">                .stream()</span>
+<span class="nc" id="L83">                .map(this::toResponse)</span>
+<span class="nc" id="L84">                .collect(Collectors.toList());</span>
+    }
+
+    // 🔹 Mapper: Entity → DTO
+    private MedicalHistoryResponse toResponse(MedicalHistory history) {
+<span class="nc" id="L89">        return MedicalHistoryResponse.builder()</span>
+<span class="nc" id="L90">                .historyId(history.getHistoryId())</span>
+<span class="nc" id="L91">                .illness(history.getIllness())</span>
+<span class="nc" id="L92">                .allergies(history.getAllergies())</span>
+<span class="nc" id="L93">                .medications(history.getMedications())</span>
+<span class="nc" id="L94">                .notes(history.getNotes())</span>
+<span class="nc" id="L95">                .createdAt(history.getCreatedAt())</span>
+<span class="nc" id="L96">                .patientUsername(history.getUser().getUsername())</span>
+<span class="nc" id="L97">                .build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

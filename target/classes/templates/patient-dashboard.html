@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Patient Dashboard | Hospital Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-info shadow-sm">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="#">🏥 Patient Dashboard</a>
+    <button class="btn btn-dark btn-sm" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="container-fluid">
+  <div class="row">
+    <!-- Sidebar -->
+    <nav class="col-md-3 col-lg-2 d-md-block bg-light sidebar collapse border-end">
+      <div class="position-sticky pt-3">
+        <h5 class="px-3">Patient Menu</h5>
+        <ul class="nav flex-column">
+          <li class="nav-item">
+            <button class="nav-link btn w-100 text-start" onclick="loadDoctors()">🩺 View Doctors</button>
+          </li>
+		  <!-- Replace the two buttons with one link -->
+		  <li class="nav-item">
+		    <a class="nav-link btn w-100 text-start" href="/appointments">📅 Book Appointment</a>
+		  </li>
+          
+             <li class="nav-item"><a class="nav-link btn w-100 text-start" href="/billing">💳 My Bills</a></li>
+          
+          <li class="nav-item">
+            <button class="nav-link btn w-100 text-start" onclick="loadProfile()">👤 My Profile</button>
+          </li>
+          <!-- ✅ Link to unified Medical History page -->
+          <li class="nav-item">
+            <a class="nav-link btn w-100 text-start" th:href="@{/medical-history}">📜 View My History</a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <!-- Main content -->
+    <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+      <h2 class="mb-4">Welcome, Patient</h2>
+      <div id="result" class="card shadow-sm">
+        <div class="card-body text-center text-muted">Select a menu option</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="/js/auth.js"></script>
+<script src="/js/patient.js"></script>
+</body>
+</html>

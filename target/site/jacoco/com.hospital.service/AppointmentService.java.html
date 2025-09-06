@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AppointmentService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">hospital-management-system</a> &gt; <a href="index.source.html" class="el_package">com.hospital.service</a> &gt; <span class="el_source">AppointmentService.java</span></div><h1>AppointmentService.java</h1><pre class="source lang-java linenums">package com.hospital.service;
+
+import com.hospital.dto.AppointmentRequest;
+import com.hospital.dto.AppointmentResponse;
+import com.hospital.entity.Appointment;
+import com.hospital.entity.Doctor;
+import com.hospital.entity.Patient;
+import com.hospital.repository.AppointmentRepository;
+import com.hospital.repository.DoctorRepository;
+import com.hospital.repository.PatientRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.NoSuchElementException;
+
+@Service
+<span class="fc" id="L20">@RequiredArgsConstructor</span>
+public class AppointmentService {
+
+    private final AppointmentRepository appointmentRepository;
+    private final DoctorRepository doctorRepository;
+    private final PatientRepository patientRepository;
+
+    @Transactional
+    public AppointmentResponse book(AppointmentRequest req) {
+<span class="fc" id="L29">        Patient patient = patientRepository.findByUserUsername(req.getPatientUsername())</span>
+<span class="pc" id="L30">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Patient not found: &quot; + req.getPatientUsername()));</span>
+<span class="fc" id="L31">        Doctor doctor = doctorRepository.findByUserUsername(req.getDoctorUsername())</span>
+<span class="pc" id="L32">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Doctor not found: &quot; + req.getDoctorUsername()));</span>
+
+<span class="fc" id="L34">        Appointment appt = new Appointment();</span>
+<span class="fc" id="L35">        appt.setPatient(patient);</span>
+<span class="fc" id="L36">        appt.setDoctor(doctor);</span>
+<span class="fc" id="L37">        appt.setAppointmentDate(req.getAppointmentDateTime());</span>
+<span class="fc" id="L38">        appt.setStatus(&quot;REQUESTED&quot;);</span>
+<span class="fc" id="L39">        appt.setNotes(req.getNotes());</span>
+<span class="fc" id="L40">        appt.setCreatedAt(LocalDateTime.now());</span>
+
+<span class="fc" id="L42">        appt = appointmentRepository.save(appt);</span>
+<span class="fc" id="L43">        return toDto(appt);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public AppointmentResponse get(Long id) {
+<span class="nc" id="L48">        return appointmentRepository.findById(id).map(this::toDto)</span>
+<span class="nc" id="L49">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Appointment not found: &quot; + id));</span>
+    }
+
+    @Transactional
+    public AppointmentResponse updateStatus(Long id, String status) {
+<span class="nc" id="L54">        Appointment appt = appointmentRepository.findById(id)</span>
+<span class="nc" id="L55">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Appointment not found: &quot; + id));</span>
+<span class="nc" id="L56">        appt.setStatus(status);</span>
+<span class="nc" id="L57">        return toDto(appointmentRepository.save(appt));</span>
+    }
+
+    @Transactional
+    public void cancel(Long id) {
+<span class="nc" id="L62">        appointmentRepository.deleteById(id);</span>
+<span class="nc" id="L63">    }</span>
+
+    @Transactional(readOnly = true)
+    public List&lt;AppointmentResponse&gt; listForPatient(String username) {
+<span class="nc" id="L67">        Patient p = patientRepository.findByUserUsername(username)</span>
+<span class="nc" id="L68">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Patient not found: &quot; + username));</span>
+<span class="nc" id="L69">        return appointmentRepository.findByPatient(p).stream().map(this::toDto).toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;AppointmentResponse&gt; listForDoctor(String username) {
+<span class="nc" id="L74">        Doctor d = doctorRepository.findByUserUsername(username)</span>
+<span class="nc" id="L75">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Doctor not found: &quot; + username));</span>
+<span class="nc" id="L76">        return appointmentRepository.findByDoctor(d).stream().map(this::toDto).toList();</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;AppointmentResponse&gt; listAllBetween(LocalDateTime start, LocalDateTime end) {
+<span class="nc" id="L81">        return appointmentRepository.findByAppointmentDateBetween(start, end).stream().map(this::toDto).toList();</span>
+    }
+
+    private AppointmentResponse toDto(Appointment a) {
+<span class="fc" id="L85">        return AppointmentResponse.builder()</span>
+<span class="fc" id="L86">                .id(a.getId())</span>
+<span class="fc" id="L87">                .patientUsername(a.getPatient().getUser().getUsername())</span>
+<span class="fc" id="L88">                .doctorUsername(a.getDoctor().getUser().getUsername())</span>
+<span class="fc" id="L89">                .appointmentDateTime(a.getAppointmentDate())</span>
+<span class="fc" id="L90">                .status(a.getStatus())</span>
+<span class="fc" id="L91">                .notes(a.getNotes())</span>
+<span class="fc" id="L92">                .createdAt(a.getCreatedAt())</span>
+<span class="fc" id="L93">                .build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

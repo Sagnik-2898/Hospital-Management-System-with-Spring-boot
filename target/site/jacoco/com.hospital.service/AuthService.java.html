@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">hospital-management-system</a> &gt; <a href="index.source.html" class="el_package">com.hospital.service</a> &gt; <span class="el_source">AuthService.java</span></div><h1>AuthService.java</h1><pre class="source lang-java linenums">package com.hospital.service;
+
+import com.hospital.dto.LoginRequest;
+import com.hospital.dto.LoginResponse;
+import com.hospital.dto.RegisterRequest;
+import com.hospital.entity.*;
+import com.hospital.repository.*;
+import com.hospital.util.JwtUtil;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.*;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+<span class="fc" id="L20">@RequiredArgsConstructor</span>
+<span class="fc" id="L21">@Slf4j</span>
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final DoctorRepository doctorRepository;
+    private final NurseRepository nurseRepository;
+    private final PatientRepository patientRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+    private final JwtUtil jwtUtil;
+
+    /**
+     * Register user + role-specific profile
+     */
+    @Transactional
+    public String register(RegisterRequest req) {
+<span class="nc bnc" id="L37" title="All 2 branches missed.">        if (userRepository.existsByUsername(req.getUsername())) {</span>
+<span class="nc" id="L38">            throw new RuntimeException(&quot;Username is already taken!&quot;);</span>
+        }
+
+<span class="nc bnc" id="L41" title="All 2 branches missed.">        if (req.getRole() == null) {</span>
+<span class="nc" id="L42">            throw new RuntimeException(&quot;Role must be provided!&quot;);</span>
+        }
+
+        // Create base User
+<span class="nc" id="L46">        User user = new User();</span>
+<span class="nc" id="L47">        user.setUsername(req.getUsername());</span>
+<span class="nc" id="L48">        user.setPassword(passwordEncoder.encode(req.getPassword()));</span>
+<span class="nc" id="L49">        user.setRole(req.getRole());</span>
+<span class="nc" id="L50">        user.setFullName(req.getFullName()); // ✅ save fullName if provided</span>
+<span class="nc" id="L51">        user.setEnabled(true);</span>
+<span class="nc" id="L52">        user.setAccountNonExpired(true);</span>
+<span class="nc" id="L53">        user.setAccountNonLocked(true);</span>
+<span class="nc" id="L54">        user.setCredentialsNonExpired(true);</span>
+<span class="nc" id="L55">        userRepository.save(user);</span>
+
+        // Create role-specific profile
+<span class="nc bnc" id="L58" title="All 5 branches missed.">        switch (req.getRole()) {</span>
+            case DOCTOR -&gt; {
+<span class="nc bnc" id="L60" title="All 4 branches missed.">                if (req.getFullName() == null || req.getFullName().isBlank()) {</span>
+<span class="nc" id="L61">                    throw new RuntimeException(&quot;Doctor full name is required!&quot;);</span>
+                }
+<span class="nc" id="L63">                Doctor doctor = new Doctor();</span>
+<span class="nc" id="L64">                doctor.setUser(user);</span>
+<span class="nc" id="L65">                doctor.setFullName(req.getFullName());</span>
+<span class="nc" id="L66">                doctor.setSpecialization(req.getSpecialization());</span>
+<span class="nc" id="L67">                doctor.setContact(req.getContact());</span>
+<span class="nc" id="L68">                doctor.setAvailability(req.getAvailability());</span>
+<span class="nc" id="L69">                doctorRepository.save(doctor);</span>
+<span class="nc" id="L70">            }</span>
+            case NURSE -&gt; {
+<span class="nc bnc" id="L72" title="All 4 branches missed.">                if (req.getFullName() == null || req.getFullName().isBlank()) {</span>
+<span class="nc" id="L73">                    throw new RuntimeException(&quot;Nurse full name is required!&quot;);</span>
+                }
+<span class="nc" id="L75">                Nurse nurse = new Nurse();</span>
+<span class="nc" id="L76">                nurse.setUser(user);</span>
+<span class="nc" id="L77">                nurse.setFullName(req.getFullName());</span>
+<span class="nc" id="L78">                nurse.setDepartment(req.getDepartment());</span>
+<span class="nc" id="L79">                nurse.setShift(req.getShift());</span>
+<span class="nc" id="L80">                nurseRepository.save(nurse);</span>
+<span class="nc" id="L81">            }</span>
+            case PATIENT -&gt; {
+<span class="nc bnc" id="L83" title="All 4 branches missed.">                if (req.getFullName() == null || req.getFullName().isBlank()) {</span>
+<span class="nc" id="L84">                    throw new RuntimeException(&quot;Patient full name is required!&quot;);</span>
+                }
+<span class="nc" id="L86">                Patient patient = new Patient();</span>
+<span class="nc" id="L87">                patient.setUser(user);</span>
+<span class="nc" id="L88">                patient.setFullName(req.getFullName());</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">                patient.setAge(req.getAge() != null ? req.getAge() : 0);</span>
+<span class="nc" id="L90">                patient.setGender(req.getGender());</span>
+<span class="nc" id="L91">                patient.setAddress(req.getAddress());</span>
+<span class="nc" id="L92">                patient.setContact(req.getContact());</span>
+<span class="nc" id="L93">                patientRepository.save(patient);</span>
+<span class="nc" id="L94">            }</span>
+            case ADMIN -&gt; {
+                // Admins are only stored in users table
+<span class="nc" id="L97">                log.info(&quot;Admin user {} registered (users table only)&quot;, req.getUsername());</span>
+<span class="nc" id="L98">            }</span>
+<span class="nc" id="L99">            default -&gt; throw new RuntimeException(&quot;Unsupported role: &quot; + req.getRole());</span>
+        }
+
+<span class="nc" id="L102">        return &quot;✅ User registered successfully as &quot; + req.getRole();</span>
+    }
+
+    /**
+     * Register admin explicitly
+     */
+    @Transactional
+    public String registerAdmin(RegisterRequest req) {
+<span class="nc bnc" id="L110" title="All 2 branches missed.">        if (userRepository.existsByUsername(req.getUsername())) {</span>
+<span class="nc" id="L111">            throw new RuntimeException(&quot;Username is already taken!&quot;);</span>
+        }
+
+<span class="nc" id="L114">        User user = new User();</span>
+<span class="nc" id="L115">        user.setUsername(req.getUsername());</span>
+<span class="nc" id="L116">        user.setPassword(passwordEncoder.encode(req.getPassword()));</span>
+<span class="nc" id="L117">        user.setRole(User.Role.ADMIN);</span>
+<span class="nc" id="L118">        user.setFullName(req.getFullName()); // ✅ added</span>
+<span class="nc" id="L119">        user.setEnabled(true);</span>
+<span class="nc" id="L120">        user.setAccountNonExpired(true);</span>
+<span class="nc" id="L121">        user.setAccountNonLocked(true);</span>
+<span class="nc" id="L122">        user.setCredentialsNonExpired(true);</span>
+<span class="nc" id="L123">        userRepository.save(user);</span>
+
+<span class="nc" id="L125">        return &quot;✅ Admin registered successfully&quot;;</span>
+    }
+
+    /**
+     * Login user (JWT-based)
+     */
+    @Transactional(readOnly = true)
+    public LoginResponse login(LoginRequest loginRequest) {
+<span class="nc" id="L133">        Authentication auth = authenticationManager.authenticate(</span>
+                new UsernamePasswordAuthenticationToken(
+<span class="nc" id="L135">                        loginRequest.getUsername(), loginRequest.getPassword()</span>
+                )
+        );
+
+<span class="nc" id="L139">        UserDetails principal = (UserDetails) auth.getPrincipal();</span>
+<span class="nc" id="L140">        User user = userRepository.findByUsername(principal.getUsername())</span>
+<span class="nc" id="L141">                .orElseThrow(() -&gt; new RuntimeException(&quot;User not found&quot;));</span>
+
+<span class="nc" id="L143">        String token = jwtUtil.generateToken(user);</span>
+<span class="nc" id="L144">        return new LoginResponse(token, user.getRole(), user.getUsername());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

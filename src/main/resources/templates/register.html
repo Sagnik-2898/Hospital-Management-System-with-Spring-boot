@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - Hospital Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/auth.css">
+</head>
+<body class="bg-light d-flex align-items-center" style="height:100vh;">
+  <div class="container d-flex justify-content-center">
+    <div class="auth-container card shadow-sm p-4" style="max-width:400px; width:100%;">
+      <h2 class="text-center mb-4">📝 Register</h2>
+
+      <form id="registerForm">
+        <div class="mb-3">
+          <label for="username" class="form-label">Username:</label>
+          <input type="text" id="username" class="form-control" required />
+        </div>
+        <div class="mb-3">
+          <label for="password" class="form-label">Password:</label>
+          <input type="password" id="password" class="form-control" required />
+        </div>
+        <div class="mb-3">
+          <label for="role" class="form-label">Role:</label>
+          <select id="role" class="form-control" required>
+            <option value="">-- Select Role --</option>
+            <option value="PATIENT">Patient</option>
+            <option value="NURSE">Nurse</option>
+            <option value="DOCTOR">Doctor</option>
+          </select>
+        </div>
+
+        <!-- Profile fields (shown dynamically based on role) -->
+        <div id="extraFields"></div>
+
+        <button type="submit" class="btn btn-success w-100">Register</button>
+      </form>
+
+      <p id="message" class="text-danger text-center mt-2"></p>
+      <p class="text-center mt-3">
+        Already have an account? <a href="/login">Login here</a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:8080";
+
+    // Show extra fields based on role
+    document.getElementById("role").addEventListener("change", function () {
+      const role = this.value;
+      const extra = document.getElementById("extraFields");
+      extra.innerHTML = "";
+
+      if (role === "DOCTOR") {
+        extra.innerHTML = `
+          <div class="mb-3"><label>Full Name</label><input id="fullName" class="form-control" required></div>
+          <div class="mb-3"><label>Specialization</label><input id="specialization" class="form-control" required></div>
+          <div class="mb-3"><label>Contact</label><input id="contact" class="form-control"></div>
+          <div class="mb-3"><label>Availability</label><input id="availability" class="form-control"></div>
+        `;
+      } else if (role === "NURSE") {
+        extra.innerHTML = `
+          <div class="mb-3"><label>Full Name</label><input id="fullName" class="form-control" required></div>
+          <div class="mb-3"><label>Department</label><input id="department" class="form-control" required></div>
+          <div class="mb-3"><label>Shift</label><input id="shift" class="form-control"></div>
+        `;
+      } else if (role === "PATIENT") {
+        extra.innerHTML = `
+          <div class="mb-3"><label>Full Name</label><input id="fullName" class="form-control" required></div>
+          <div class="mb-3"><label>Age</label><input id="age" type="number" class="form-control"></div>
+          <div class="mb-3"><label>Gender</label><input id="gender" class="form-control"></div>
+          <div class="mb-3"><label>Address</label><input id="address" class="form-control"></div>
+          <div class="mb-3"><label>Contact</label><input id="contact" class="form-control"></div>
+        `;
+      }
+    });
+
+    // Submit registration
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const role = document.getElementById("role").value;
+      const body = {
+        username: document.getElementById("username").value.trim(),
+        password: document.getElementById("password").value.trim(),
+        role
+      };
+
+      // Collect extra fields
+      if (document.getElementById("fullName")) body.fullName = document.getElementById("fullName").value;
+      if (document.getElementById("specialization")) body.specialization = document.getElementById("specialization").value;
+      if (document.getElementById("contact")) body.contact = document.getElementById("contact").value;
+      if (document.getElementById("availability")) body.availability = document.getElementById("availability").value;
+      if (document.getElementById("age")) body.age = parseInt(document.getElementById("age").value);
+      if (document.getElementById("gender")) body.gender = document.getElementById("gender").value;
+      if (document.getElementById("address")) body.address = document.getElementById("address").value;
+      if (document.getElementById("department")) body.department = document.getElementById("department").value;
+      if (document.getElementById("shift")) body.shift = document.getElementById("shift").value;
+
+      try {
+        const res = await fetch(`${API_BASE}/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          document.getElementById("message").classList.replace("text-danger", "text-success");
+          document.getElementById("message").innerText = "✅ Registration successful! Redirecting to login...";
+          setTimeout(() => { window.location.href = "/login"; }, 1500);
+        } else {
+          document.getElementById("message").classList.replace("text-success", "text-danger");
+          document.getElementById("message").innerText = data.message || "❌ Registration failed.";
+        }
+      } catch (err) {
+        document.getElementById("message").innerText = "❌ Error connecting to server.";
+      }
+    });
+  </script>
+</body>
+</html>

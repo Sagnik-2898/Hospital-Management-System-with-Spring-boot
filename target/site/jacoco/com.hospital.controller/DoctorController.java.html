@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DoctorController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">hospital-management-system</a> &gt; <a href="index.source.html" class="el_package">com.hospital.controller</a> &gt; <span class="el_source">DoctorController.java</span></div><h1>DoctorController.java</h1><pre class="source lang-java linenums">package com.hospital.controller;
+
+import com.hospital.dto.DoctorResponse;
+import com.hospital.dto.PatientResponse;
+import com.hospital.dto.UpdateDoctorProfileRequest;
+import com.hospital.entity.Doctor;
+import com.hospital.entity.User;
+import com.hospital.service.DoctorService;
+import com.hospital.service.PatientService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/doctor&quot;)
+<span class="fc" id="L21">@RequiredArgsConstructor</span>
+<span class="fc" id="L22">@Slf4j</span>
+public class DoctorController {
+
+    private final DoctorService doctorService;
+    private final PatientService patientService;
+
+    // ---- Helper: current username from security context
+    private String currentUsername() {
+<span class="nc" id="L30">        Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="nc bnc" id="L31" title="All 2 branches missed.">        return (auth != null) ? auth.getName() : null;</span>
+    }
+
+    // ✅ Doctor: view all patients
+    @PreAuthorize(&quot;hasRole('DOCTOR')&quot;)
+    @GetMapping(&quot;/patients&quot;)
+    public List&lt;PatientResponse&gt; getAllPatients() {
+<span class="nc" id="L38">        return patientService.getAll()</span>
+<span class="nc" id="L39">                .stream()</span>
+<span class="nc" id="L40">                .map(PatientResponse::fromEntity)</span>
+<span class="nc" id="L41">                .toList();</span>
+    }
+
+    // ✅ Doctor: my profile (NEW - preferred by frontend)
+    @PreAuthorize(&quot;hasRole('DOCTOR')&quot;)
+    @GetMapping(&quot;/me&quot;)
+    public DoctorResponse me() {
+<span class="nc" id="L48">        String username = currentUsername();</span>
+<span class="nc" id="L49">        return doctorService.getByUsername(username)</span>
+<span class="nc" id="L50">                .map(DoctorResponse::fromEntity)</span>
+<span class="nc" id="L51">                .orElseThrow(() -&gt; new RuntimeException(&quot;Doctor not found: &quot; + username));</span>
+    }
+
+    // ✅ Doctor: update my profile (NEW - preferred by frontend)
+    @PreAuthorize(&quot;hasRole('DOCTOR')&quot;)
+    @PutMapping(&quot;/me&quot;)
+    public DoctorResponse updateMe(@RequestBody UpdateDoctorProfileRequest req) {
+<span class="nc" id="L58">        String username = currentUsername();</span>
+<span class="nc" id="L59">        Doctor d = doctorService.getByUsername(username)</span>
+<span class="nc" id="L60">                .orElseThrow(() -&gt; new RuntimeException(&quot;Doctor not found: &quot; + username));</span>
+
+        // update only allowed fields
+<span class="nc bnc" id="L63" title="All 2 branches missed.">        if (req.getFullName() != null)        d.setFullName(req.getFullName());</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">        if (req.getSpecialization() != null)  d.setSpecialization(req.getSpecialization());</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (req.getContact() != null)         d.setContact(req.getContact());</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        if (req.getAvailability() != null)    d.setAvailability(req.getAvailability());</span>
+
+<span class="nc" id="L68">        Doctor saved = doctorService.save(d);</span>
+<span class="nc" id="L69">        return DoctorResponse.fromEntity(saved);</span>
+    }
+
+    // ---- Existing endpoints kept for backward compatibility ----
+
+    // (Existing) Doctor: view profile by username
+    @PreAuthorize(&quot;hasRole('DOCTOR')&quot;)
+    @GetMapping(&quot;/profile/{username}&quot;)
+    public DoctorResponse getProfile(@PathVariable String username) {
+<span class="nc" id="L78">        return doctorService.getByUsername(username)</span>
+<span class="nc" id="L79">                .map(DoctorResponse::fromEntity)</span>
+<span class="nc" id="L80">                .orElseThrow(() -&gt; new RuntimeException(&quot;Doctor not found: &quot; + username));</span>
+    }
+
+    // (Existing) Doctor: update profile by id (kept; but prefer /doctor/me)
+    @PreAuthorize(&quot;hasRole('DOCTOR')&quot;)
+    @PutMapping(&quot;/profile/{id}&quot;)
+    public Doctor updateProfile(@PathVariable Long id, @RequestBody Doctor doctor) {
+<span class="nc" id="L87">        doctor.setId(id);</span>
+<span class="nc" id="L88">        return doctorService.save(doctor);</span>
+    }
+
+    // (Existing) Admin: view all doctors
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @GetMapping(&quot;/all&quot;)
+    public List&lt;DoctorResponse&gt; getAll() {
+<span class="nc" id="L95">        return doctorService.getAll()</span>
+<span class="nc" id="L96">                .stream()</span>
+<span class="nc" id="L97">                .map(DoctorResponse::fromEntity)</span>
+<span class="nc" id="L98">                .toList();</span>
+    }
+
+    // (Existing) Admin: delete doctor
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @DeleteMapping(&quot;/{id}&quot;)
+    public void delete(@PathVariable Long id) {
+<span class="nc" id="L105">        doctorService.delete(id);</span>
+<span class="nc" id="L106">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

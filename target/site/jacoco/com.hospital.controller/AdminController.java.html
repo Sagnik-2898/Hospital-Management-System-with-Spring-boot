@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">hospital-management-system</a> &gt; <a href="index.source.html" class="el_package">com.hospital.controller</a> &gt; <span class="el_source">AdminController.java</span></div><h1>AdminController.java</h1><pre class="source lang-java linenums">package com.hospital.controller;
+
+import com.hospital.dto.RegisterRequest;
+import com.hospital.dto.UserResponse;
+import com.hospital.entity.*;
+import com.hospital.repository.*;
+import com.hospital.service.AuthService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@RestController
+@RequestMapping(&quot;/admin&quot;)
+<span class="fc" id="L20">@RequiredArgsConstructor</span>
+public class AdminController {
+
+    private final UserRepository userRepository;
+    private final DoctorRepository doctorRepository;
+    private final NurseRepository nurseRepository;
+    private final PatientRepository patientRepository;
+    private final BillingRepository billingRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final MedicalHistoryRepository medicalHistoryRepository; // ✅ new
+    private final AuthService authService;
+
+    // -------------------------
+    // Create admin
+    // -------------------------
+    @PostMapping(&quot;/create-admin&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; createAdmin(@RequestBody RegisterRequest req) {
+<span class="nc" id="L38">        String msg = authService.registerAdmin(req); // role forced to ADMIN internally</span>
+<span class="nc" id="L39">        return ResponseEntity.ok(Map.of(&quot;message&quot;, msg));</span>
+    }
+
+    // -------------------------
+    // Delete any user (clean up dependencies first)
+    // -------------------------
+    @DeleteMapping(&quot;/delete-user/{id}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @Transactional
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; deleteUser(@PathVariable Long id) {
+<span class="nc" id="L49">        Optional&lt;User&gt; userOpt = userRepository.findById(id);</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        if (userOpt.isEmpty()) {</span>
+<span class="nc" id="L51">            return ResponseEntity.badRequest().body(Map.of(&quot;error&quot;, &quot;User not found&quot;));</span>
+        }
+
+<span class="nc" id="L54">        User user = userOpt.get();</span>
+
+        try {
+<span class="nc bnc" id="L57" title="All 4 branches missed.">            switch (user.getRole()) {</span>
+<span class="nc" id="L58">                case DOCTOR -&gt; doctorRepository.findByUserId(id).ifPresent(doctor -&gt; {</span>
+                    // delete appointments first (FK -&gt; appointment.doctor_id)
+<span class="nc" id="L60">                    var appts = appointmentRepository.findByDoctor(doctor);</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">                    if (!appts.isEmpty()) appointmentRepository.deleteAll(appts);</span>
+
+                    // then delete the doctor profile
+<span class="nc" id="L64">                    doctorRepository.delete(doctor);</span>
+<span class="nc" id="L65">                });</span>
+
+<span class="nc" id="L67">                case PATIENT -&gt; patientRepository.findByUserId(id).ifPresent(patient -&gt; {</span>
+                    // delete appointments first (FK -&gt; appointment.patient_id)
+<span class="nc" id="L69">                    var appts = appointmentRepository.findByPatient(patient);</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">                    if (!appts.isEmpty()) appointmentRepository.deleteAll(appts);</span>
+
+                    // delete billing rows (FK -&gt; billing.patient_id)
+<span class="nc" id="L73">                    billingRepository.deleteAllByPatient(patient);</span>
+
+                    // then delete the patient profile
+<span class="nc" id="L76">                    patientRepository.delete(patient);</span>
+<span class="nc" id="L77">                });</span>
+
+<span class="nc" id="L79">                case NURSE -&gt; nurseRepository.findByUserId(id)</span>
+<span class="nc" id="L80">                        .ifPresent(nurseRepository::delete);</span>
+
+                case ADMIN -&gt; {
+                    // nothing extra
+                }
+            }
+
+            // ✅ clear medical history rows tied to this user (FK -&gt; medical_history.user_id)
+<span class="nc" id="L88">            medicalHistoryRepository.deleteByUserId(id);</span>
+
+            // finally delete the user row
+<span class="nc" id="L91">            userRepository.deleteById(id);</span>
+<span class="nc" id="L92">            return ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;User deleted successfully&quot;));</span>
+
+<span class="nc" id="L94">        } catch (DataIntegrityViolationException ex) {</span>
+<span class="nc" id="L95">            return ResponseEntity.status(409).body(Map.of(</span>
+                &quot;error&quot;, &quot;Delete blocked by linked records. Remove related data first.&quot;,
+<span class="nc bnc" id="L97" title="All 2 branches missed.">                &quot;details&quot;, ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : ex.getMessage()</span>
+            ));
+        }
+    }
+
+    // -------------------------
+    // Delete single billing record
+    // -------------------------
+    @DeleteMapping(&quot;/delete-billing/{id}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; deleteBilling(@PathVariable Long id) {
+<span class="nc bnc" id="L108" title="All 2 branches missed.">        if (!billingRepository.existsById(id)) {</span>
+<span class="nc" id="L109">            return ResponseEntity.badRequest().body(Map.of(&quot;error&quot;, &quot;Billing not found&quot;));</span>
+        }
+<span class="nc" id="L111">        billingRepository.deleteById(id);</span>
+<span class="nc" id="L112">        return ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;Billing record deleted successfully&quot;));</span>
+    }
+
+    // -------------------------
+    // Lists (include fullName where applicable)
+    // -------------------------
+    @GetMapping(&quot;/users/admins&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ResponseEntity&lt;List&lt;UserResponse&gt;&gt; getAdmins() {
+<span class="nc" id="L121">        return ResponseEntity.ok(filterByRoleWithFullName(User.Role.ADMIN));</span>
+    }
+
+    @GetMapping(&quot;/users/doctors&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ResponseEntity&lt;List&lt;UserResponse&gt;&gt; getDoctors() {
+<span class="nc" id="L127">        return ResponseEntity.ok(filterByRoleWithFullName(User.Role.DOCTOR));</span>
+    }
+
+    @GetMapping(&quot;/users/nurses&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ResponseEntity&lt;List&lt;UserResponse&gt;&gt; getNurses() {
+<span class="nc" id="L133">        return ResponseEntity.ok(filterByRoleWithFullName(User.Role.NURSE));</span>
+    }
+
+    @GetMapping(&quot;/users/patients&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ResponseEntity&lt;List&lt;UserResponse&gt;&gt; getPatients() {
+<span class="nc" id="L139">        return ResponseEntity.ok(filterByRoleWithFullName(User.Role.PATIENT));</span>
+    }
+
+    // Helper: map Users to DTO including fullName from the right profile table
+    private List&lt;UserResponse&gt; filterByRoleWithFullName(User.Role role) {
+<span class="nc" id="L144">        return userRepository.findAll().stream()</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">            .filter(u -&gt; u.getRole() == role)</span>
+<span class="nc" id="L146">            .map(u -&gt; {</span>
+<span class="nc" id="L147">                String fullName = null;</span>
+<span class="nc bnc" id="L148" title="All 5 branches missed.">                switch (role) {</span>
+                    case DOCTOR -&gt;
+<span class="nc" id="L150">                        fullName = doctorRepository.findByUserId(u.getId())</span>
+<span class="nc" id="L151">                            .map(Doctor::getFullName).orElse(null);</span>
+                    case NURSE -&gt;
+<span class="nc" id="L153">                        fullName = nurseRepository.findByUserId(u.getId())</span>
+<span class="nc" id="L154">                            .map(Nurse::getFullName).orElse(null);</span>
+                    case PATIENT -&gt;
+<span class="nc" id="L156">                        fullName = patientRepository.findByUserId(u.getId())</span>
+<span class="nc" id="L157">                            .map(Patient::getFullName).orElse(null);</span>
+<span class="nc" id="L158">                    case ADMIN -&gt; fullName = null;</span>
+                }
+<span class="nc" id="L160">                return UserResponse.fromEntity(u, fullName);</span>
+            })
+<span class="nc" id="L162">            .collect(Collectors.toList());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

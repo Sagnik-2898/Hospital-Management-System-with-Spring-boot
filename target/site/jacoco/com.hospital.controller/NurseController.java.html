@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NurseController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">hospital-management-system</a> &gt; <a href="index.source.html" class="el_package">com.hospital.controller</a> &gt; <span class="el_source">NurseController.java</span></div><h1>NurseController.java</h1><pre class="source lang-java linenums">package com.hospital.controller;
+
+import com.hospital.dto.NurseResponse;
+import com.hospital.dto.PatientResponse;
+import com.hospital.entity.Nurse;
+import com.hospital.repository.NurseRepository;
+import com.hospital.service.NurseService;
+import com.hospital.service.PatientService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.NoSuchElementException;
+
+@RestController
+@RequestMapping(&quot;/nurse&quot;)
+<span class="fc" id="L19">@RequiredArgsConstructor</span>
+<span class="fc" id="L20">@Slf4j</span>
+public class NurseController {
+
+    private final NurseService nurseService;
+    private final PatientService patientService;
+    private final NurseRepository nurseRepository;
+
+    // ✅ Nurse: view all patients
+    @PreAuthorize(&quot;hasRole('NURSE')&quot;)
+    @GetMapping(&quot;/patients&quot;)
+    public List&lt;PatientResponse&gt; getAllPatients() {
+<span class="nc" id="L31">        return patientService.getAll()</span>
+<span class="nc" id="L32">                .stream()</span>
+<span class="nc" id="L33">                .map(PatientResponse::fromEntity)</span>
+<span class="nc" id="L34">                .toList();</span>
+    }
+
+    // ✅ Nurse: view profile (auto-creates profile if missing)
+    @PreAuthorize(&quot;hasRole('NURSE')&quot;)
+    @GetMapping(&quot;/profile/{username}&quot;)
+    public NurseResponse getProfile(@PathVariable String username) {
+<span class="nc" id="L41">        return NurseResponse.fromEntity(nurseService.getOrCreateByUsername(username));</span>
+    }
+
+    // ✅ Nurse: update profile (safe update)
+    @PreAuthorize(&quot;hasRole('NURSE')&quot;)
+    @PutMapping(&quot;/profile/{id}&quot;)
+    public Nurse updateProfile(@PathVariable Long id, @RequestBody Nurse incoming) {
+<span class="nc" id="L48">        Nurse existing = nurseRepository.findById(id)</span>
+<span class="nc" id="L49">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Nurse not found: &quot; + id));</span>
+
+        // copy ONLY editable fields (you said no contact for nurse)
+<span class="nc" id="L52">        existing.setFullName(incoming.getFullName());</span>
+<span class="nc" id="L53">        existing.setDepartment(incoming.getDepartment());</span>
+<span class="nc" id="L54">        existing.setShift(incoming.getShift());</span>
+        // do NOT modify existing.setUser(...)
+
+<span class="nc" id="L57">        return nurseService.save(existing);</span>
+    }
+
+    // ✅ Admin: view all nurses
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @GetMapping(&quot;/all&quot;)
+    public List&lt;NurseResponse&gt; getAll() {
+<span class="nc" id="L64">        return nurseService.getAll()</span>
+<span class="nc" id="L65">                .stream()</span>
+<span class="nc" id="L66">                .map(NurseResponse::fromEntity)</span>
+<span class="nc" id="L67">                .toList();</span>
+    }
+
+    // ✅ Admin: delete nurse
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @DeleteMapping(&quot;/{id}&quot;)
+    public void delete(@PathVariable Long id) {
+<span class="nc" id="L74">        nurseService.delete(id);</span>
+<span class="nc" id="L75">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

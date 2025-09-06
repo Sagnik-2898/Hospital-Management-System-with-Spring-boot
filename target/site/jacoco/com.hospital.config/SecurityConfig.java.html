@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">hospital-management-system</a> &gt; <a href="index.source.html" class="el_package">com.hospital.config</a> &gt; <span class="el_source">SecurityConfig.java</span></div><h1>SecurityConfig.java</h1><pre class="source lang-java linenums">package com.hospital.config;
+
+import com.hospital.security.JwtAuthFilter;
+import com.hospital.service.CustomUserDetailsService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
+
+@Configuration
+<span class="fc" id="L27">@RequiredArgsConstructor</span>
+@EnableMethodSecurity(prePostEnabled = true)
+public class SecurityConfig {
+
+    private final CustomUserDetailsService userDetailsService;
+    private final JwtAuthFilter jwtAuthFilter;
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+<span class="fc" id="L36">        return new BCryptPasswordEncoder();</span>
+    }
+
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider() {
+<span class="fc" id="L41">        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();</span>
+<span class="fc" id="L42">        provider.setUserDetailsService(userDetailsService);</span>
+<span class="fc" id="L43">        provider.setPasswordEncoder(passwordEncoder());</span>
+<span class="fc" id="L44">        return provider;</span>
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration cfg) throws Exception {
+<span class="fc" id="L49">        return cfg.getAuthenticationManager();</span>
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+<span class="fc" id="L54">        http</span>
+<span class="fc" id="L55">            .csrf(csrf -&gt; csrf.disable())</span>
+<span class="fc" id="L56">            .cors(Customizer.withDefaults())</span>
+<span class="fc" id="L57">            .sessionManagement(sm -&gt; sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))</span>
+<span class="fc" id="L58">            .authorizeHttpRequests(auth -&gt; auth</span>
+                // static
+<span class="fc" id="L60">                .requestMatchers(&quot;/css/**&quot;, &quot;/js/**&quot;, &quot;/images/**&quot;, &quot;/favicon.ico&quot;).permitAll()</span>
+
+                // public pages
+<span class="fc" id="L63">                .requestMatchers(&quot;/&quot;, &quot;/index&quot;, &quot;/login&quot;, &quot;/register&quot;).permitAll()</span>
+
+                // html pages (opened directly; JS enforces token)
+<span class="fc" id="L66">                .requestMatchers(&quot;/admin-dashboard&quot;, &quot;/doctor-dashboard&quot;, &quot;/nurse-dashboard&quot;, &quot;/patient-dashboard&quot;).permitAll()</span>
+<span class="fc" id="L67">                .requestMatchers(&quot;/medical-history&quot;).permitAll()</span>
+<span class="fc" id="L68">                .requestMatchers(&quot;/billing&quot;).permitAll()</span>
+
+                // auth APIs
+<span class="fc" id="L71">                .requestMatchers(&quot;/auth/**&quot;).permitAll()</span>
+
+                // role-based prefixes
+<span class="fc" id="L74">                .requestMatchers(&quot;/admin/**&quot;).hasAuthority(&quot;ROLE_ADMIN&quot;)</span>
+<span class="fc" id="L75">                .requestMatchers(&quot;/doctor/**&quot;).hasAuthority(&quot;ROLE_DOCTOR&quot;)</span>
+<span class="fc" id="L76">                .requestMatchers(&quot;/nurse/**&quot;).hasAuthority(&quot;ROLE_NURSE&quot;)</span>
+<span class="fc" id="L77">                .requestMatchers(&quot;/patient/**&quot;).hasAuthority(&quot;ROLE_PATIENT&quot;)</span>
+<span class="fc" id="L78">                .requestMatchers(&quot;/appointments&quot;).permitAll()</span>
+
+
+                // Medical History APIs
+<span class="fc" id="L82">                .requestMatchers(HttpMethod.GET, &quot;/api/medical-history/patient/**&quot;)</span>
+<span class="fc" id="L83">                    .hasAnyAuthority(&quot;ROLE_PATIENT&quot;,&quot;ROLE_DOCTOR&quot;,&quot;ROLE_NURSE&quot;,&quot;ROLE_ADMIN&quot;)</span>
+<span class="fc" id="L84">                .requestMatchers(HttpMethod.GET, &quot;/api/medical-history/all&quot;)</span>
+<span class="fc" id="L85">                    .hasAnyAuthority(&quot;ROLE_DOCTOR&quot;,&quot;ROLE_NURSE&quot;,&quot;ROLE_ADMIN&quot;)</span>
+<span class="fc" id="L86">                .requestMatchers(HttpMethod.POST, &quot;/api/medical-history&quot;)</span>
+<span class="fc" id="L87">                    .hasAnyAuthority(&quot;ROLE_DOCTOR&quot;,&quot;ROLE_NURSE&quot;,&quot;ROLE_ADMIN&quot;)</span>
+<span class="fc" id="L88">                .requestMatchers(HttpMethod.DELETE, &quot;/api/medical-history/**&quot;)</span>
+<span class="fc" id="L89">                    .hasAnyAuthority(&quot;ROLE_DOCTOR&quot;,&quot;ROLE_NURSE&quot;,&quot;ROLE_ADMIN&quot;)</span>
+
+                // Appointments
+<span class="fc" id="L92">                .requestMatchers(&quot;/api/appointments/**&quot;)</span>
+<span class="fc" id="L93">                    .hasAnyAuthority(&quot;ROLE_ADMIN&quot;,&quot;ROLE_DOCTOR&quot;,&quot;ROLE_PATIENT&quot;,&quot;ROLE_NURSE&quot;)</span>
+
+                // Patients APIs
+<span class="fc" id="L96">                .requestMatchers(&quot;/api/patients/**&quot;)</span>
+<span class="fc" id="L97">                    .hasAnyAuthority(&quot;ROLE_ADMIN&quot;,&quot;ROLE_DOCTOR&quot;,&quot;ROLE_NURSE&quot;)</span>
+
+                // Nurses APIs (Medical Records)
+<span class="fc" id="L100">                .requestMatchers(&quot;/api/medical-records/**&quot;)</span>
+<span class="fc" id="L101">                    .hasAnyAuthority(&quot;ROLE_ADMIN&quot;,&quot;ROLE_DOCTOR&quot;,&quot;ROLE_NURSE&quot;)</span>
+
+                // Billing APIs
+<span class="fc" id="L104">                .requestMatchers(HttpMethod.GET, &quot;/api/billing/patient/**&quot;)</span>
+<span class="fc" id="L105">                    .hasAnyAuthority(&quot;ROLE_PATIENT&quot;,&quot;ROLE_ADMIN&quot;,&quot;ROLE_DOCTOR&quot;,&quot;ROLE_NURSE&quot;)</span>
+<span class="fc" id="L106">                .requestMatchers(HttpMethod.GET, &quot;/api/billing/all&quot;)</span>
+<span class="fc" id="L107">                    .hasAnyAuthority(&quot;ROLE_ADMIN&quot;,&quot;ROLE_DOCTOR&quot;,&quot;ROLE_NURSE&quot;)</span>
+<span class="fc" id="L108">                .requestMatchers(HttpMethod.GET, &quot;/api/billing/status/**&quot;)   // ✅ added: real status endpoint</span>
+<span class="fc" id="L109">                    .hasAnyAuthority(&quot;ROLE_ADMIN&quot;,&quot;ROLE_DOCTOR&quot;,&quot;ROLE_NURSE&quot;)</span>
+<span class="fc" id="L110">                .requestMatchers(HttpMethod.POST, &quot;/api/billing&quot;)</span>
+<span class="fc" id="L111">                    .hasAnyAuthority(&quot;ROLE_ADMIN&quot;,&quot;ROLE_DOCTOR&quot;,&quot;ROLE_NURSE&quot;)</span>
+<span class="fc" id="L112">                .requestMatchers(HttpMethod.PUT, &quot;/api/billing/**&quot;)</span>
+<span class="fc" id="L113">                    .hasAnyAuthority(&quot;ROLE_ADMIN&quot;,&quot;ROLE_DOCTOR&quot;,&quot;ROLE_NURSE&quot;)</span>
+<span class="fc" id="L114">                .requestMatchers(HttpMethod.DELETE, &quot;/api/billing/**&quot;)</span>
+<span class="fc" id="L115">                    .hasAuthority(&quot;ROLE_ADMIN&quot;)</span>
+
+                // (legacy) old path if any code still calls it
+<span class="fc" id="L118">                .requestMatchers(HttpMethod.GET, &quot;/billing/status/**&quot;)</span>
+<span class="fc" id="L119">                    .hasAnyAuthority(&quot;ROLE_ADMIN&quot;,&quot;ROLE_DOCTOR&quot;,&quot;ROLE_NURSE&quot;)</span>
+
+                // must be last
+<span class="fc" id="L122">                .anyRequest().authenticated()</span>
+            )
+<span class="fc" id="L124">            .authenticationProvider(authenticationProvider())</span>
+<span class="fc" id="L125">            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);</span>
+
+<span class="fc" id="L127">        return http.build();</span>
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+<span class="fc" id="L132">        CorsConfiguration cors = new CorsConfiguration();</span>
+<span class="fc" id="L133">        cors.setAllowedOrigins(List.of(</span>
+            &quot;http://localhost:8080&quot;,
+            &quot;http://localhost:3000&quot;
+        ));
+<span class="fc" id="L137">        cors.setAllowedMethods(List.of(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;DELETE&quot;, &quot;OPTIONS&quot;));</span>
+<span class="fc" id="L138">        cors.setAllowedHeaders(List.of(&quot;Authorization&quot;, &quot;Content-Type&quot;, &quot;Cache-Control&quot;));</span>
+<span class="fc" id="L139">        cors.setAllowCredentials(true);</span>
+
+<span class="fc" id="L141">        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();</span>
+<span class="fc" id="L142">        source.registerCorsConfiguration(&quot;/**&quot;, cors);</span>
+<span class="fc" id="L143">        return source;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

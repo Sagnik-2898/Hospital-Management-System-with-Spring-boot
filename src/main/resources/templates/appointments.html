@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <title>Appointments | Hospital Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="#">⚕ Hospital Management</a>
+    <div class="d-flex gap-2">
+      <a href="javascript:history.back()" class="btn btn-light btn-sm">⬅ Back</a>
+      <button class="btn btn-light btn-sm" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-4">
+
+  <h3 class="mb-4">📅 Appointments</h3>
+
+  <!-- Booking form (only for ADMIN or PATIENT) -->
+  <div id="bookFormCard" class="card shadow-sm mb-4 d-none">
+    <div class="card-header bg-dark text-white">➕ Book New Appointment</div>
+    <div class="card-body">
+      <form id="bookForm" class="row g-3">
+        <!-- If ADMIN, show patientUsername field; if PATIENT, we fill it from storage and hide -->
+        <div class="col-md-4" id="patientGroup" style="display:none;">
+          <label class="form-label">Patient Username</label>
+          <input id="patientUsername" class="form-control" placeholder="patient1" />
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">Doctor Username</label>
+          <input id="doctorUsername" class="form-control" placeholder="doctor2" required />
+          <div class="form-text">Type the doctor's username (exact)</div>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">Date & Time</label>
+          <input id="appointmentDateTime" type="datetime-local" class="form-control" required />
+        </div>
+
+        <div class="col-12">
+          <label class="form-label">Notes</label>
+          <input id="notes" class="form-control" placeholder="Reason, symptoms, etc. (optional)" />
+        </div>
+
+        <div class="col-12 d-grid">
+          <button class="btn btn-success">💾 Book</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin-only: quick viewer to load a patient's appointments -->
+  <div id="adminViewerCard" class="card shadow-sm mb-4 d-none">
+    <div class="card-header bg-secondary text-white">🔎 View Patient Appointments</div>
+    <div class="card-body">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-6">
+          <label class="form-label">Patient Username</label>
+          <input id="adminViewPatient" class="form-control" placeholder="patient1" />
+        </div>
+        <div class="col-md-3 d-grid">
+          <button class="btn btn-outline-primary" onclick="loadAppointmentsForPatient()">Load</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Appointments table -->
+  <div class="card shadow-sm">
+    <div class="card-header bg-dark text-white">
+      <strong>Appointments</strong>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th>ID</th>
+            <th>Patient</th>
+            <th>Doctor</th>
+            <th>Date/Time</th>
+            <th>Status</th>
+            <th>Notes</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="appointmentsTableBody">
+          <tr><td colspan="7" class="text-center text-muted">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script src="/js/auth.js"></script>
+<script src="/js/appointments.js"></script>
+</body>
+</html>

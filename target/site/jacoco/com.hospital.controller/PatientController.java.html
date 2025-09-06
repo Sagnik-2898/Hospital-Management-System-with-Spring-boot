@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PatientController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">hospital-management-system</a> &gt; <a href="index.source.html" class="el_package">com.hospital.controller</a> &gt; <span class="el_source">PatientController.java</span></div><h1>PatientController.java</h1><pre class="source lang-java linenums">package com.hospital.controller;
+
+import com.hospital.dto.DoctorResponse;
+import com.hospital.dto.PatientResponse;
+import com.hospital.entity.Patient;
+import com.hospital.service.DoctorService;
+import com.hospital.service.PatientService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/patient&quot;)
+<span class="fc" id="L17">@RequiredArgsConstructor</span>
+<span class="fc" id="L18">@Slf4j</span>
+public class PatientController {
+
+    private final PatientService patientService;
+    private final DoctorService doctorService;
+
+    // ✅ Patient: view all doctors
+    @PreAuthorize(&quot;hasRole('PATIENT')&quot;)
+    @GetMapping(&quot;/doctors&quot;)
+    public List&lt;DoctorResponse&gt; getAllDoctors() {
+<span class="nc" id="L28">        return doctorService.getAll()</span>
+<span class="nc" id="L29">                .stream()</span>
+<span class="nc" id="L30">                .map(DoctorResponse::fromEntity)</span>
+<span class="nc" id="L31">                .toList();</span>
+    }
+
+    // ✅ Patient: view own profile
+    @PreAuthorize(&quot;hasRole('PATIENT')&quot;)
+    @GetMapping(&quot;/profile/{username}&quot;)
+    public PatientResponse getProfile(@PathVariable String username) {
+<span class="nc" id="L38">        return patientService.getByUsername(username)</span>
+<span class="nc" id="L39">                .map(PatientResponse::fromEntity)</span>
+<span class="nc" id="L40">                .orElseThrow(() -&gt; new RuntimeException(&quot;Patient not found: &quot; + username));</span>
+    }
+
+    // ✅ Patient: update own profile
+    @PreAuthorize(&quot;hasRole('PATIENT')&quot;)
+    @PutMapping(&quot;/profile/{id}&quot;)
+    public Patient updateProfile(@PathVariable Long id, @RequestBody Patient patient) {
+<span class="nc" id="L47">        patient.setId(id);</span>
+<span class="nc" id="L48">        return patientService.save(patient);</span>
+    }
+
+    // ✅ Admin: view all patients
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @GetMapping(&quot;/all&quot;)
+    public List&lt;PatientResponse&gt; getAll() {
+<span class="nc" id="L55">        return patientService.getAll()</span>
+<span class="nc" id="L56">                .stream()</span>
+<span class="nc" id="L57">                .map(PatientResponse::fromEntity)</span>
+<span class="nc" id="L58">                .toList();</span>
+    }
+
+    // ✅ Admin: delete patient
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @DeleteMapping(&quot;/{id}&quot;)
+    public void delete(@PathVariable Long id) {
+<span class="nc" id="L65">        patientService.delete(id);</span>
+<span class="nc" id="L66">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

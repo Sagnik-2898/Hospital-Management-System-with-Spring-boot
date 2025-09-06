@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard | Hospital Management</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-bold" href="#">⚕ Hospital Management</a>
+    <button class="btn btn-light btn-sm" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="container-fluid">
+  <div class="row">
+    <!-- Sidebar -->
+    <nav class="col-md-3 col-lg-2 d-md-block bg-light sidebar collapse border-end">
+      <div class="position-sticky pt-3">
+        <h5 class="px-3">Admin Menu</h5>
+        <ul class="nav flex-column">
+          <li class="nav-item"><button class="nav-link btn w-100 text-start" onclick="loadUsers('/admin/users/admins')">👤 Show Admins</button></li>
+          <li class="nav-item"><button class="nav-link btn w-100 text-start" onclick="loadUsers('/admin/users/doctors')">🩺 Show Doctors</button></li>
+          <li class="nav-item"><button class="nav-link btn w-100 text-start" onclick="loadUsers('/admin/users/nurses')">👩‍⚕️ Show Nurses</button></li>
+          <li class="nav-item"><button class="nav-link btn w-100 text-start" onclick="loadUsers('/admin/users/patients')">🏥 Show Patients</button></li>
+		  <li class="nav-item"><a class="nav-link btn w-100 text-start" href="/billing">💳 Manage Billing</a></li>
+		  <li class="nav-item">
+		    <a class="nav-link btn w-100 text-start" href="/appointments">📅 Appointments</a>
+		  </li>
+
+
+          <li class="nav-item"><a class="nav-link btn w-100 text-start" th:href="@{/medical-history}">📋 Manage Medical History</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <!-- Main -->
+    <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+      <h2 class="mb-4">Welcome, Admin</h2>
+
+	  <!-- Add Admin -->
+	  <div class="card mb-4 shadow-sm">
+	    <div class="card-header bg-primary text-white">➕ Add New Admin</div>
+	    <div class="card-body">
+	      <div class="row g-3">
+	        <div class="col-md-5"><input id="newAdminUsername" class="form-control" placeholder="Username"></div>
+	        <div class="col-md-5"><input id="newAdminPassword" type="password" class="form-control" placeholder="Password"></div>
+	        <div class="col-md-2"><button class="btn btn-success w-100" onclick="addAdmin()">Add</button></div>
+	      </div>
+	    </div>
+	  </div>
+
+
+      <div id="result" class="card shadow-sm">
+        <div class="card-body text-center text-muted">Select a menu option</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="/js/auth.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>

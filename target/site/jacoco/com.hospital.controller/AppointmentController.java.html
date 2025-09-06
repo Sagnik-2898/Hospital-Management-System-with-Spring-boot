@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AppointmentController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">hospital-management-system</a> &gt; <a href="index.source.html" class="el_package">com.hospital.controller</a> &gt; <span class="el_source">AppointmentController.java</span></div><h1>AppointmentController.java</h1><pre class="source lang-java linenums">package com.hospital.controller;
+
+import com.hospital.dto.AppointmentRequest;
+import com.hospital.dto.AppointmentResponse;
+import com.hospital.service.AppointmentService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/appointments&quot;)
+<span class="fc" id="L15">@RequiredArgsConstructor</span>
+public class AppointmentController {
+
+    private final AppointmentService appointmentService;
+
+    // ✅ Matches your JS: POST /api/appointments
+    @PreAuthorize(&quot;hasAnyRole('PATIENT','ADMIN')&quot;)
+    @PostMapping
+    public AppointmentResponse book(@RequestBody AppointmentRequest req) {
+<span class="fc" id="L24">        return appointmentService.book(req);</span>
+    }
+
+    // ✅ Kept for backward compatibility (if anything still calls it)
+    @PreAuthorize(&quot;hasAnyRole('PATIENT','ADMIN')&quot;)
+    @PostMapping(&quot;/book/{patientUsername}/{doctorUsername}&quot;)
+    public AppointmentResponse bookLegacy(@RequestBody AppointmentRequest req) {
+        // We ignore the path variables and use the body (same as your service)
+<span class="nc" id="L32">        return appointmentService.book(req);</span>
+    }
+
+    @PreAuthorize(&quot;hasAnyRole('DOCTOR','PATIENT','ADMIN')&quot;)
+    @GetMapping(&quot;/{id}&quot;)
+    public AppointmentResponse getById(@PathVariable Long id) {
+<span class="nc" id="L38">        return appointmentService.get(id);</span>
+    }
+
+    @PreAuthorize(&quot;hasAnyRole('DOCTOR','ADMIN')&quot;)
+    @PutMapping(&quot;/{id}/status&quot;)
+    public AppointmentResponse updateStatus(@PathVariable Long id, @RequestParam String status) {
+<span class="nc" id="L44">        return appointmentService.updateStatus(id, status);</span>
+    }
+
+    @PreAuthorize(&quot;hasAnyRole('PATIENT','ADMIN')&quot;)
+    @DeleteMapping(&quot;/{id}&quot;)
+    public void cancel(@PathVariable Long id) {
+<span class="nc" id="L50">        appointmentService.cancel(id);</span>
+<span class="nc" id="L51">    }</span>
+
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @GetMapping(&quot;/range&quot;)
+    public List&lt;AppointmentResponse&gt; getByDateRange(@RequestParam LocalDateTime start,
+                                                    @RequestParam LocalDateTime end) {
+<span class="nc" id="L57">        return appointmentService.listAllBetween(start, end);</span>
+    }
+
+    @PreAuthorize(&quot;hasAnyRole('PATIENT','ADMIN')&quot;)
+    @GetMapping(&quot;/patient/{username}&quot;)
+    public List&lt;AppointmentResponse&gt; myAppointments(@PathVariable String username) {
+<span class="fc" id="L63">        return appointmentService.listForPatient(username);</span>
+    }
+
+    @PreAuthorize(&quot;hasAnyRole('DOCTOR','ADMIN')&quot;)
+    @GetMapping(&quot;/doctor/{username}&quot;)
+    public List&lt;AppointmentResponse&gt; mySchedule(@PathVariable String username) {
+<span class="nc" id="L69">        return appointmentService.listForDoctor(username);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

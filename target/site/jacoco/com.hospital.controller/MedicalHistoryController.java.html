@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MedicalHistoryController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">hospital-management-system</a> &gt; <a href="index.source.html" class="el_package">com.hospital.controller</a> &gt; <span class="el_source">MedicalHistoryController.java</span></div><h1>MedicalHistoryController.java</h1><pre class="source lang-java linenums">package com.hospital.controller;
+
+import com.hospital.dto.MedicalHistoryRequest;
+import com.hospital.dto.MedicalHistoryResponse;
+import com.hospital.service.MedicalHistoryService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/medical-history&quot;)
+<span class="fc" id="L17">@RequiredArgsConstructor</span>
+public class MedicalHistoryController {
+
+    private final MedicalHistoryService service;
+
+    // 🔹 Add new record (Admin, Doctor, Nurse)
+    @PostMapping
+    @PreAuthorize(&quot;hasRole('ADMIN') or hasRole('DOCTOR') or hasRole('NURSE')&quot;)
+    public ResponseEntity&lt;MedicalHistoryResponse&gt; addHistory(@RequestBody MedicalHistoryRequest request) {
+<span class="nc" id="L26">        return ResponseEntity.ok(service.addHistory(request));</span>
+    }
+
+    // 🔹 Get patient-specific history
+    @GetMapping(&quot;/patient/{username}&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT') or hasRole('DOCTOR') or hasRole('NURSE') or hasRole('ADMIN')&quot;)
+    public ResponseEntity&lt;List&lt;MedicalHistoryResponse&gt;&gt; getPatientHistory(@PathVariable String username) {
+<span class="nc" id="L33">        return ResponseEntity.ok(service.getPatientHistory(username));</span>
+    }
+
+    // 🔹 Get all history
+    @GetMapping(&quot;/all&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN') or hasRole('DOCTOR') or hasRole('NURSE')&quot;)
+    public ResponseEntity&lt;List&lt;MedicalHistoryResponse&gt;&gt; getAllHistory() {
+<span class="nc" id="L40">        return ResponseEntity.ok(service.getAllHistory());</span>
+    }
+
+    // 🔹 Delete by ID
+    @DeleteMapping(&quot;/{id}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN') or hasRole('DOCTOR') or hasRole('NURSE')&quot;)
+    public ResponseEntity&lt;String&gt; deleteHistory(@PathVariable Long id) {
+<span class="nc" id="L47">        service.deleteHistory(id);</span>
+<span class="nc" id="L48">        return ResponseEntity.ok(&quot;Medical history deleted successfully (id=&quot; + id + &quot;)&quot;);</span>
+    }
+
+    // -------------------------
+    // 🔎 Search Endpoints
+    // -------------------------
+
+    @GetMapping(&quot;/search/username/{username}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN') or hasRole('DOCTOR') or hasRole('NURSE')&quot;)
+    public ResponseEntity&lt;List&lt;MedicalHistoryResponse&gt;&gt; searchByUsername(@PathVariable String username) {
+<span class="nc" id="L58">        return ResponseEntity.ok(service.searchByUsername(username));</span>
+    }
+
+    @GetMapping(&quot;/search/illness/{illness}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN') or hasRole('DOCTOR') or hasRole('NURSE')&quot;)
+    public ResponseEntity&lt;List&lt;MedicalHistoryResponse&gt;&gt; searchByIllness(@PathVariable String illness) {
+<span class="nc" id="L64">        return ResponseEntity.ok(service.searchByIllness(illness));</span>
+    }
+
+    @GetMapping(&quot;/search/date/{date}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN') or hasRole('DOCTOR') or hasRole('NURSE')&quot;)
+    public ResponseEntity&lt;List&lt;MedicalHistoryResponse&gt;&gt; searchByDate(
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+<span class="nc" id="L71">        return ResponseEntity.ok(</span>
+<span class="nc" id="L72">                service.searchByDate(date.atStartOfDay(), date.atTime(23, 59, 59))</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

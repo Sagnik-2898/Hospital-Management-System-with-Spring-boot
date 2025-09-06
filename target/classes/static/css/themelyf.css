@@ -1,0 +1,30 @@
+/* Alias Themelyf styles using Tailwind utilities */
+
+/* Card */
+.tl-card {
+  @apply bg-white rounded-lg shadow-md;
+}
+
+/* Input */
+.tl-input {
+  @apply w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500;
+}
+
+/* Buttons */
+.tl-btn {
+  @apply px-4 py-2 rounded text-white font-medium;
+}
+.tl-btn-primary {
+  @apply bg-blue-600 hover:bg-blue-700;
+}
+.tl-btn-success {
+  @apply bg-green-600 hover:bg-green-700;
+}
+.tl-btn-danger {
+  @apply bg-red-600 hover:bg-red-700;
+}
+
+/* Links */
+.tl-link {
+  @apply text-blue-600 hover:underline;
+}

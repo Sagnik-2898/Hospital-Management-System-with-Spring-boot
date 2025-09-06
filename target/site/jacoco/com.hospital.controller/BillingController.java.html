@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BillingController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">hospital-management-system</a> &gt; <a href="index.source.html" class="el_package">com.hospital.controller</a> &gt; <span class="el_source">BillingController.java</span></div><h1>BillingController.java</h1><pre class="source lang-java linenums">package com.hospital.controller;
+
+import com.hospital.dto.BillingRequest;
+import com.hospital.dto.BillingResponse;
+import com.hospital.service.BillingService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping(&quot;/api/billing&quot;)
+<span class="fc" id="L16">@RequiredArgsConstructor</span>
+public class BillingController {
+
+    private final BillingService billingService;
+
+    // Admin + Nurse can add
+    @PostMapping
+    @PreAuthorize(&quot;hasRole('ADMIN') or hasRole('NURSE')&quot;)
+    public ResponseEntity&lt;BillingResponse&gt; addBill(@RequestBody BillingRequest request) {
+<span class="fc" id="L25">        return ResponseEntity.ok(billingService.addBill(request));</span>
+    }
+
+    // Patients get their own; Admin/Nurse/Doctor can also load via /all
+    @GetMapping(&quot;/patient/{username}&quot;)
+    @PreAuthorize(&quot;hasRole('PATIENT') or hasRole('ADMIN') or hasRole('DOCTOR') or hasRole('NURSE')&quot;)
+    public ResponseEntity&lt;List&lt;BillingResponse&gt;&gt; getPatientBills(@PathVariable String username) {
+<span class="nc" id="L32">        return ResponseEntity.ok(billingService.getBillsForPatient(username));</span>
+    }
+
+    // Admin, Nurse, Doctor can read all
+    @GetMapping(&quot;/all&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN') or hasRole('DOCTOR') or hasRole('NURSE')&quot;)
+    public ResponseEntity&lt;List&lt;BillingResponse&gt;&gt; getAllBills() {
+<span class="fc" id="L39">        return ResponseEntity.ok(billingService.getAllBills());</span>
+    }
+
+    @GetMapping(&quot;/status/{status}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN') or hasRole('DOCTOR') or hasRole('NURSE')&quot;)
+    public ResponseEntity&lt;List&lt;BillingResponse&gt;&gt; getByStatus(@PathVariable String status) {
+<span class="nc" id="L45">        return ResponseEntity.ok(billingService.getByStatus(status));</span>
+    }
+
+    // Admin + Nurse can change status
+    @PutMapping(&quot;/{id}/status&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN') or hasRole('NURSE')&quot;)
+    public ResponseEntity&lt;BillingResponse&gt; updateStatus(@PathVariable Long id, @RequestBody BillingRequest request) {
+<span class="nc" id="L52">        return ResponseEntity.ok(billingService.updateStatus(id, request.getStatus()));</span>
+    }
+
+    // Only Admin can delete
+    @DeleteMapping(&quot;/{id}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; deleteBill(@PathVariable Long id) {
+<span class="nc" id="L59">        billingService.deleteBill(id);</span>
+<span class="nc" id="L60">        return ResponseEntity.ok(Map.of(&quot;message&quot;, &quot;Bill deleted successfully&quot;, &quot;id&quot;, id.toString()));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StartupDataInitializer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">hospital-management-system</a> &gt; <a href="index.source.html" class="el_package">com.hospital.service</a> &gt; <span class="el_source">StartupDataInitializer.java</span></div><h1>StartupDataInitializer.java</h1><pre class="source lang-java linenums">package com.hospital.service;
+
+import com.hospital.entity.*;
+import com.hospital.repository.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+
+@Component
+<span class="fc" id="L11">@RequiredArgsConstructor</span>
+public class StartupDataInitializer implements CommandLineRunner {
+
+    private final UserRepository userRepository;
+    private final PatientRepository patientRepository;
+    private final DoctorRepository doctorRepository;
+    private final NurseRepository nurseRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Override
+    public void run(String... args) {
+        // ✅ Create sample Doctor
+<span class="pc bpc" id="L23" title="1 of 2 branches missed.">        if (userRepository.findByUsername(&quot;doctor1&quot;).isEmpty()) {</span>
+<span class="nc" id="L24">            User doctorUser = new User();</span>
+<span class="nc" id="L25">            doctorUser.setUsername(&quot;doctor1&quot;);</span>
+<span class="nc" id="L26">            doctorUser.setPassword(passwordEncoder.encode(&quot;password123&quot;));</span>
+<span class="nc" id="L27">            doctorUser.setRole(User.Role.DOCTOR); // 🔥 FIXED</span>
+<span class="nc" id="L28">            doctorUser.setEnabled(true);</span>
+<span class="nc" id="L29">            doctorUser.setAccountNonExpired(true);</span>
+<span class="nc" id="L30">            doctorUser.setAccountNonLocked(true);</span>
+<span class="nc" id="L31">            doctorUser.setCredentialsNonExpired(true);</span>
+<span class="nc" id="L32">            userRepository.save(doctorUser);</span>
+
+<span class="nc" id="L34">            Doctor doctor = new Doctor();</span>
+<span class="nc" id="L35">            doctor.setFullName(&quot;Dr. John Smith&quot;);</span>
+<span class="nc" id="L36">            doctor.setSpecialization(&quot;Cardiology&quot;);</span>
+<span class="nc" id="L37">            doctor.setContact(&quot;9876543210&quot;);</span>
+<span class="nc" id="L38">            doctor.setAvailability(&quot;Mon-Fri 10am-5pm&quot;);</span>
+<span class="nc" id="L39">            doctor.setUser(doctorUser);</span>
+<span class="nc" id="L40">            doctorRepository.save(doctor);</span>
+        }
+
+        // ✅ Create sample Nurse
+<span class="pc bpc" id="L44" title="1 of 2 branches missed.">        if (userRepository.findByUsername(&quot;nurse1&quot;).isEmpty()) {</span>
+<span class="nc" id="L45">            User nurseUser = new User();</span>
+<span class="nc" id="L46">            nurseUser.setUsername(&quot;nurse1&quot;);</span>
+<span class="nc" id="L47">            nurseUser.setPassword(passwordEncoder.encode(&quot;password123&quot;));</span>
+<span class="nc" id="L48">            nurseUser.setRole(User.Role.NURSE); // 🔥 FIXED</span>
+<span class="nc" id="L49">            nurseUser.setEnabled(true);</span>
+<span class="nc" id="L50">            nurseUser.setAccountNonExpired(true);</span>
+<span class="nc" id="L51">            nurseUser.setAccountNonLocked(true);</span>
+<span class="nc" id="L52">            nurseUser.setCredentialsNonExpired(true);</span>
+<span class="nc" id="L53">            userRepository.save(nurseUser);</span>
+
+<span class="nc" id="L55">            Nurse nurse = new Nurse();</span>
+<span class="nc" id="L56">            nurse.setFullName(&quot;Nurse Mary Johnson&quot;);</span>
+<span class="nc" id="L57">            nurse.setDepartment(&quot;Emergency&quot;);</span>
+<span class="nc" id="L58">            nurse.setShift(&quot;Night&quot;);</span>
+<span class="nc" id="L59">            nurse.setUser(nurseUser);</span>
+<span class="nc" id="L60">            nurseRepository.save(nurse);</span>
+        }
+
+        // ✅ Create sample Patient
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        if (userRepository.findByUsername(&quot;patient1&quot;).isEmpty()) {</span>
+<span class="nc" id="L65">            User patientUser = new User();</span>
+<span class="nc" id="L66">            patientUser.setUsername(&quot;patient1&quot;);</span>
+<span class="nc" id="L67">            patientUser.setPassword(passwordEncoder.encode(&quot;password123&quot;));</span>
+<span class="nc" id="L68">            patientUser.setRole(User.Role.PATIENT); // 🔥 FIXED</span>
+<span class="nc" id="L69">            patientUser.setEnabled(true);</span>
+<span class="nc" id="L70">            patientUser.setAccountNonExpired(true);</span>
+<span class="nc" id="L71">            patientUser.setAccountNonLocked(true);</span>
+<span class="nc" id="L72">            patientUser.setCredentialsNonExpired(true);</span>
+<span class="nc" id="L73">            userRepository.save(patientUser);</span>
+
+<span class="nc" id="L75">            Patient patient = new Patient();</span>
+<span class="nc" id="L76">            patient.setFullName(&quot;Alice Brown&quot;);</span>
+<span class="nc" id="L77">            patient.setAge(28);</span>
+<span class="nc" id="L78">            patient.setGender(&quot;Female&quot;);</span>
+<span class="nc" id="L79">            patient.setAddress(&quot;123 Main Street&quot;);</span>
+<span class="nc" id="L80">            patient.setContact(&quot;9123456780&quot;);</span>
+<span class="nc" id="L81">            patient.setUser(patientUser);</span>
+<span class="nc" id="L82">            patientRepository.save(patient);</span>
+        }
+<span class="fc" id="L84">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
